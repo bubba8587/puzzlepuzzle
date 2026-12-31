@@ -1,0 +1,6 @@
+<!-- dte:B8 puzzleBookLook -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M34.500 6.500 57.500 19.800v26.400L34.500 59.500 11.500 46.200V19.800Z" fill="#f5590a"/>
+  <path d="M32 4 55 17.300v26.400L32 57 9 43.700V17.300Z" fill="none" stroke="#1c1b20" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="32" cy="30.500" r="9.500" fill="#1c1b20"/>
+</svg>

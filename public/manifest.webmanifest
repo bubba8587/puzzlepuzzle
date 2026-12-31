@@ -1,0 +1,14 @@
+{
+  "name": "puzzlepuzzle",
+  "short_name": "puzzlepuzzle",
+  "description": "Solve puzzles, earn hints, and use them to crack the ones that are too hard.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f3ee",
+  "theme_color": "#f3f3ee",
+  "icons": [
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

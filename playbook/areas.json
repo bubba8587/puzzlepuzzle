@@ -1,0 +1,28 @@
+{
+  "about": "Toroid's thirteen areas, mapped to this repository. tools/audit.mjs checks that every file belongs to exactly one.",
+  "areas": [
+    { "name": "Decisions", "holds": "intent", "owner": "owner (ring A), agents (ring B and deeper)", "files": ["decisions/**", "dte.cfg", ".dteignore", ".dtecoverage"] },
+    { "name": "Specs", "holds": "intent", "owner": "agents", "files": ["specs/**"] },
+    { "name": "UX/User Flow", "holds": "intent", "owner": "agents", "files": ["ux/**", "src/ui/**", "src/main.ts", "index.html"] },
+    { "name": "Functional code", "holds": "function", "owner": "agents", "files": ["src/engine/**", "src/puzzles/**", "src/world/**"] },
+    { "name": "Tests", "holds": "function", "owner": "agents", "files": ["tests/**"] },
+    { "name": "Playbook", "holds": "intent", "owner": "owner", "files": ["CLAUDE.md", "playbook/**"] },
+    { "name": "Audit", "holds": "function", "owner": "agents", "files": ["audit/**", "tools/audit.mjs"] },
+    { "name": "Dependencies", "holds": "function", "owner": "agents", "files": ["package.json", "package-lock.json", "vendor/**"] },
+    { "name": "Pure Visuals", "holds": "intent", "owner": "agents", "files": ["src/theme/**", "public/**"] },
+    { "name": "Builds and releases", "holds": "function", "owner": "agents", "files": ["vite.config.ts", "tsconfig.json", "vercel.json", ".github/**", ".gitignore", "CHANGELOG.md"] },
+    { "name": "Tools/scripts", "holds": "function", "owner": "agents", "files": ["tools/dte.py", "tools/run.mjs", "tools/*.ts"] },
+    { "name": "Docs", "holds": "intent", "owner": "agents", "files": ["README.md", "docs/**"] },
+    { "name": "Queue", "holds": "intent", "owner": "owner and agents", "files": ["queue/**"] }
+  ],
+  "provenance": {
+    "default": "agent",
+    "labels": {
+      "decisions/B/B11.md": "human",
+      "vendor/dte/**": "outside source",
+      "tools/dte.py": "outside source",
+      "src/theme/fonts/**": "outside source"
+    },
+    "ratified": []
+  }
+}

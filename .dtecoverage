@@ -1,0 +1,9 @@
+# Files that need no decision, each group under the reason it needs none.
+why: DTE's own scaffolding; no project decision governs it
+dte.cfg
+.dteignore
+.gitignore
+why: font licences, which have to stay word for word
+src/theme/fonts/*.txt
+why: plain web manifest, which allows no comments; it repeats what index.html says
+public/manifest.webmanifest
