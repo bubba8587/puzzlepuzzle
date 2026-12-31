@@ -258,7 +258,7 @@ export class BoardView implements Board {
     this.oy = axis(this.oy, y0, y1, this.h)
   }
   private zoomAt(f: number, x: number, y: number): void {
-    const s = Math.max(this.fit, Math.min(Math.max(72, this.fit), this.s * f))
+    const s = Math.max(this.fit, Math.min(Math.max(this.def.sticky ? 44 : 72, this.fit), this.s * f))
     this.ox = x - ((x - this.ox) / this.s) * s
     this.oy = y - ((y - this.oy) / this.s) * s
     this.s = s
