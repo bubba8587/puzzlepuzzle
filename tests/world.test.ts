@@ -228,3 +228,49 @@ test('a save survives the round trip, and junk is refused', () => {
     expect(parse(bad)).toBe(null)
   }
 })
+
+describe('found in review', () => {
+  test('buying every piece of a normal puzzle always costs more than it pays', () => {
+    for (const type of Object.keys(DEFS) as (keyof typeof DEFS)[])
+      for (const [rank, d] of [[2, 1], [6, 3], [8, 8]]) {
+        const s = fresh()
+        HOME.forEach((t) => (s.tiles[t].rank = rank))
+        s.recent = ['tents', 'mines', 'pipes', 'shikaku', 'hitori']
+        s.solves = 4
+        s.regions.find((r) => r.family === 'place')!.done = true
+        const tile = HOME[0]
+        s.tiles[tile].type = type
+        const w = begin(s, tile, d, generate(type, paramsFor(s, tile, d), 9))
+        s.hints = 1e12
+        const rng = new Rng(2)
+        while (!solved(w)) expect(hint(s, tile, rng)).toBeGreaterThanOrEqual(0)
+        expect(1e12 - s.hints, `${type} level ${d}, ${w.total} pieces`).toBeGreaterThan(pay(s, tile, d).total)
+      }
+  })
+  test('a hint goes to a planted mistake first in every type that can have one', () => {
+    for (const type of ['binairo', 'shikaku', 'hitori', 'slitherlink', 'fillomino', 'lights'] as const) {
+      const s = fresh()
+      const tile = HOME[0]
+      s.tiles[tile].type = type
+      const w = begin(s, tile, 3, generate(type, paramsFor(s, tile, 3), 4))
+      const at = w.p.a.findIndex((a, i) => !w.p.g.includes(i) && a !== 1)
+      w.v[at] = 1
+      expect(hint(s, tile, new Rng(3)), type).toBe(at)
+      expect(w.v[at]).toBe(w.p.a[at])
+    }
+  })
+  test('a Shikaku hint clears rectangles drawn across it', () => {
+    const s = fresh()
+    const tile = HOME[0]
+    s.tiles[tile].type = 'shikaku'
+    const p = generate('shikaku', paramsFor(s, tile, 3), 4)
+    const w = begin(s, tile, 3, p)
+    s.hints = 1e9
+    // The right answer for one number, given to its neighbours, covers cells that belong to others.
+    const [a, b] = [0, 1]
+    w.v[a] = p.a[b]
+    expect(hint(s, tile, new Rng(1), b)).toBe(b)
+    expect(w.v[b]).toBe(p.a[b])
+    expect(w.v[a]).toBe(0)
+  })
+})

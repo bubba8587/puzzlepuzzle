@@ -24,14 +24,17 @@ export const TUNE = {
   wound: 0.5,
   mix: 0.2,
   slip: 0.8,
-  /** Price of a hint in a normal puzzle, as a share of its pay, and its growth per hint. */
-  hint: 0.1,
-  hintGrowth: 1.3,
+  /**
+   * Hints in a normal puzzle: buying every piece costs about one and a half times what the puzzle pays,
+   * however many pieces it has, and the last piece costs four times the first.
+   */
+  hintShare: 0.85,
+  hintGrowth: 4,
   /** First hint of the first Knot; each later lap multiplies it. */
   knotHint: 600,
   /** How much dearer each later Knot is than the one before. */
   knotSteps: [30, 24, 18, 15, 12, 8],
-  lapStep: 5,
+  lapStep: 4,
   /** Price growth for each hundredth of a Knot revealed. */
   knotGrowth: 1.05,
   /** Choosing the exact spot costs this many times more. */
@@ -120,7 +123,11 @@ export function hintCost(s: State, tile: number, aimed = false): number {
   const w = s.work[tile]
   if (!w) return 0
   const used = w.h.length
-  if (!isCentre(tile)) return used === 0 ? 0 : Math.ceil(worth(w.d) * boost(s) * TUNE.hint * TUNE.hintGrowth ** (used - 1) * (aimed ? TUNE.aim : 1))
+  if (!isCentre(tile)) {
+    if (used === 0) return 0
+    const size = Math.max(1, w.total)
+    return Math.ceil(((pay(s, tile, w.d, w.slips).total * TUNE.hintShare) / size) * TUNE.hintGrowth ** (used / size) * (aimed ? TUNE.aim : 1))
+  }
   if (hasPerk(s, 'probe') && used % 3 === 2) return 0
   const k = s.regions.filter((r) => r.done).length
   const growth = hasPerk(s, 'digits') ? 1 + (TUNE.knotGrowth - 1) * 0.75 : TUNE.knotGrowth

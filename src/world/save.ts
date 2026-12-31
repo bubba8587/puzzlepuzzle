@@ -2,7 +2,7 @@
 import type { State } from './state'
 import { SIZE } from './torus'
 
-const KEY = 'puzzlepuzzle'
+export const KEY = 'puzzlepuzzle'
 
 /** Storage can be missing or full (private windows, embedded pages); the game still runs. */
 export function store(s: State): boolean {

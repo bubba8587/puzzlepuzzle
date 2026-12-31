@@ -127,15 +127,27 @@ export const digitInput: Input = {
   },
 }
 
-/** Tap to cycle a cell; drag to paint the same thing along the way. */
-export function paint(tools: [string, string], opt: { skip?: (p: Puzzle, s: number) => boolean; at?: typeof cellAt } = {}): Input {
-  const find = opt.at ?? cellAt
+/**
+ * Tap to cycle a cell; drag to paint the same thing along the way. With `dots`, a drag always paints the
+ * "stays empty" mark, for types where nobody would want a row of pieces.
+ */
+export function paint(tools: [string, string], opt: { skip?: (p: Puzzle, s: number) => boolean; dots?: boolean } = {}): Input {
+  const brush = (b: Board, s: number): void => {
+    const m = b.mem
+    if (s < 0 || s === m.last) return
+    if (opt.dots && m.ink === 1) {
+      m.ink = 2
+      b.put(m.first, 2)
+    }
+    m.last = s
+    if (!opt.skip?.(b.p, s) && !b.locked(s) && b.v[s] === m.over) b.put(s, m.ink)
+  }
   return {
     drag: 'act',
     tools,
     down(b, x, y, second) {
-      const s = find(b.p, x, y)
-      b.mem = { ink: -1, over: -1, last: s }
+      const s = cellAt(b.p, x, y)
+      b.mem = { ink: -1, over: -1, last: s, first: s, x, y }
       if (s < 0 || opt.skip?.(b.p, s) || b.locked(s)) return
       const v = b.v[s]
       b.mem.over = v
@@ -143,11 +155,13 @@ export function paint(tools: [string, string], opt: { skip?: (p: Puzzle, s: numb
       b.put(s, b.mem.ink)
     },
     move(b, x, y) {
-      const s = find(b.p, x, y)
-      if (s < 0 || s === b.mem?.last || !b.mem || b.mem.ink < 0) return
-      b.mem.last = s
-      if (opt.skip?.(b.p, s) || b.locked(s) || b.v[s] !== b.mem.over) return
-      b.put(s, b.mem.ink)
+      const m = b.mem
+      if (!m || m.ink < 0) return
+      // Fast swipes arrive as a few far apart points; walk the cells between them.
+      const n = Math.ceil(Math.max(Math.abs(x - m.x), Math.abs(y - m.y)) * 3)
+      for (let k = 1; k <= n; k++) brush(b, cellAt(b.p, m.x + ((x - m.x) * k) / n, m.y + ((y - m.y) * k) / n))
+      m.x = x
+      m.y = y
     },
   }
 }

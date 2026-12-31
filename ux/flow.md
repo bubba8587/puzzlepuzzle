@@ -19,7 +19,17 @@ Designed at 390 by 844 (B11 mobileFirst). On wide screens the bottom sheet becom
 - Rules open by themselves the first time a type is met, with a solved example.
 - Red marks what already breaks a rule. Yellow always means hints: buttons that spend them, cells they filled.
 - Undo covers everything except hints and slips.
-- Leaving keeps the board as it is.
+- Leaving keeps the board as it is. A tile holds one board, so starting another level asks before throwing a half-done one away.
+- A solve counts the moment it happens; the card follows once the ink has dried.
+- In types where pieces are sparse (Tents, Star Battle, Light Up), dragging always paints dots.
+
+## Keyboard and screen readers
+
+Every open tile is also a button in a list that appears when it gets focus. On a board, arrow keys move, digits type, Enter presses and X uses the second tool. Shikaku still needs a pointer.
+
+## Two tabs
+
+Only the tab opened last plays. The other one stops saving, says so, and can take over.
 
 ## After a solve
 

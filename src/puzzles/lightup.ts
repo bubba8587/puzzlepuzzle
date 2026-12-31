@@ -120,5 +120,5 @@ export const lightup: Def<C> = {
     }
     grid(pen, w, h)
   },
-  input: paint(['Bulb', 'Dot'], { skip: (p, s) => (p.c as C).wall[s] >= 0 }),
+  input: paint(['Bulb', 'Dot'], { skip: (p, s) => (p.c as C).wall[s] >= 0, dots: true }),
 }

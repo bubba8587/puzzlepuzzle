@@ -28,6 +28,10 @@ export class BoardView implements Board {
   hand = false
   /** The next tap chooses where a hint goes. */
   aiming = false
+  /** Solved: nothing on the board can change any more. */
+  frozen = false
+  /** The slot arrow keys are on, for types without a number pad. */
+  cursor = -1
   mem: any = null
   bad: ReadonlySet<number> = new Set()
   private s = 30
@@ -112,6 +116,7 @@ export class BoardView implements Board {
   }
   /** Wrap a change so it can be undone in one go. */
   edit(f: () => void): void {
+    if (this.frozen) return
     const was = this.snap()
     f()
     this.keep(was)
@@ -126,6 +131,7 @@ export class BoardView implements Board {
     this.on.changed()
   }
   undo(back = true): void {
+    if (this.frozen) return
     const [from, to] = back ? [this.past, this.future] : [this.future, this.past]
     const s = from.pop()
     if (!s) return
@@ -147,7 +153,7 @@ export class BoardView implements Board {
   type(d: number): void {
     const s = this.sel
     const max = this.def.digits?.(this.p) ?? 0
-    if (s < 0 || !max || d > max || this.locked(s)) return
+    if (this.frozen || s < 0 || !max || d > max || this.locked(s)) return
     this.edit(() => {
       const { v, n } = this.work
       if (d === 0) {
@@ -172,14 +178,49 @@ export class BoardView implements Board {
     })
   }
   step(dx: number, dy: number): void {
+    if (this.frozen) return
     const { w, h } = this.p
-    if (!this.def.digits) return
+    if (!this.def.digits) return this.hop(dx, dy)
     const s = this.sel < 0 ? 0 : this.sel
     const x = Math.max(0, Math.min(w - 1, (s % w) + (this.sel < 0 ? 0 : dx)))
     const y = Math.max(0, Math.min(h - 1, Math.floor(s / w) + (this.sel < 0 ? 0 : dy)))
     this.sel = y * w + x
     this.on.selected(this.sel)
     this.draw()
+  }
+
+  /** Move the cursor to the closest slot in a direction. */
+  private hop(dx: number, dy: number): void {
+    const at = (i: number): [number, number] => this.def.where(this.p, i)
+    if (this.cursor < 0) this.cursor = 0
+    else {
+      const [x, y] = at(this.cursor)
+      let best = -1
+      let cost = Infinity
+      for (let i = 0; i < this.p.a.length; i++) {
+        const [a, b] = at(i)
+        const ahead = (a - x) * dx + (b - y) * dy
+        const aside = Math.abs((a - x) * dy) + Math.abs((b - y) * dx)
+        if (ahead > 0.1 && ahead + aside * 2.5 < cost) (cost = ahead + aside * 2.5), (best = i)
+      }
+      if (best >= 0) this.cursor = best
+    }
+    this.draw()
+  }
+  /** Press the slot under the cursor, as a tap would. */
+  press(second: boolean): void {
+    if (this.cursor < 0) return this.hop(0, 0)
+    const [x, y] = this.def.where(this.p, this.cursor)
+    if (this.aiming) return this.on.aimed(this.cursor)
+    this.edit(() => {
+      const { tap, down, up } = this.def.input
+      if (tap) tap.call(this.def.input, this, x, y, second || this.second)
+      else {
+        down?.call(this.def.input, this, x, y, second || this.second)
+        up?.call(this.def.input, this)
+        this.mem = null
+      }
+    })
   }
 
   judge(): void {
@@ -296,9 +337,11 @@ export class BoardView implements Board {
     const cancel = (): void => {
       clearTimeout(this.hold)
       if (this.start?.live && this.before) {
-        this.work.v = this.before.v
-        this.work.n = this.before.n
+        // A hint bought mid-stroke stays where it is.
+        this.before.v.forEach((x, i) => this.locked(i) || (this.work.v[i] = x))
+        this.before.n.forEach((x, i) => this.locked(i) || (this.work.n[i] = x))
         this.judge()
+        this.draw()
       }
       this.before = null
       this.start = null
@@ -307,13 +350,15 @@ export class BoardView implements Board {
     c.addEventListener('contextmenu', (e) => e.preventDefault())
     c.addEventListener('pointerdown', (e) => {
       sound.wake()
+      if (this.frozen) return
+      this.cursor = -1
       c.setPointerCapture(e.pointerId)
       const p = at(e)
       this.fingers.set(e.pointerId, p)
       if (this.fingers.size > 1) return cancel()
       this.start = { ...p, id: e.pointerId, second: e.button === 2, live: false, panned: false }
       if (draws()) this.hold = window.setTimeout(begin, 110)
-      else if (!this.aiming)
+      else if (!this.aiming && !this.hand && this.def.input.tap)
         this.hold = window.setTimeout(() => {
           const st = this.start
           if (!st || st.panned) return
@@ -418,6 +463,11 @@ export class BoardView implements Board {
     const lock = this.p.a.map((_, i) => (this.isMine && this.bad.has(i) ? 0 : lockOf(this.work, i)))
     const k = pen(g, this.s, pal, this.spot())
     this.def.draw(k, this.p, { v: this.work.v, lock, notes: this.work.n, sel: this.sel, bad: this.bad, ghost: this.mem?.ghost, corner: [-this.ox / this.s, -this.oy / this.s] })
+    if (this.cursor >= 0) {
+      const [x, y] = this.def.where(this.p, this.cursor)
+      k.disc(x, y, 0.42, null, pal.ink, 0.09)
+      k.disc(x, y, 0.42, null, pal.marker, 0.045)
+    }
     const now = performance.now()
     this.sparks = this.sparks.filter((p) => now - p.at < 900)
     for (const p of this.sparks) {

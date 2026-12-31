@@ -4,8 +4,8 @@ import type { FamilyId, Palette, Puzzle, TypeId } from '../puzzles/types'
 import { DARK, inkOf, LIGHT, paint } from '../theme/palette'
 import { trefoil } from '../theme/pen'
 import { affordable, boost, closedLines, coilPower, coilsFor, hasPerk, homeOf, lapBoost, mixOf, pay, PERKS, rate, tileRate, TUNE } from '../world/economy'
-import { begin, canLap, lap, openRegion, tick, wind, type Win } from '../world/play'
-import { exportSave, importSave, load, store } from '../world/save'
+import { begin, canLap, lap, openRegion, tick, touched, wind, type Win } from '../world/play'
+import { exportSave, importSave, KEY, load, store } from '../world/save'
 import { isLit, isOpen, MAX_RANK, newLap, paramsFor, undone, type State } from '../world/state'
 import { centreTile, isCentre, LINES, linesThrough, regionOf } from '../world/torus'
 import { clock, fmt, h, icon, span } from './dom'
@@ -43,19 +43,20 @@ export class Game {
     this.map = new WorldMap(() => this.s, () => this.pal, { pick: (t) => this.pick(t) })
     this.play = new PlayScreen(() => this.s, () => this.pal, (t) => this.spot(t), {
       leave: () => this.leave(),
+      banked: () => this.save(),
       won: (w) => this.won(w),
       changed: () => this.save(),
       help: (t) => void this.help(t),
     })
     root.append(
       this.map.canvas,
-      h('header', { class: 'hud' },
+      this.top = h('header', { class: 'hud' },
         h('button', { class: 'pot', 'aria-label': 'Hints', onclick: () => this.menu() }, icon('hint', 30), h('span', null, this.hud.pot, this.hud.rate)),
         this.hud.mix,
         h('button', { class: 'icon', 'aria-label': 'Menu', onclick: () => this.menu() }, icon('menu')),
       ),
-      h('div', { class: 'dock' }, this.lapBtn, this.curl),
-      this.sheet, this.play.root, this.card, this.toast,
+      this.dock = h('div', { class: 'dock' }, this.lapBtn, this.curl),
+      this.aside, this.sheet, this.play.root, this.card, this.toast,
     )
     this.card.addEventListener('click', (e) => e.target === this.card && this.shut?.())
     window.addEventListener('keydown', (e) => e.key === 'Escape' && (this.shut ? this.shut() : !this.play.open && this.pick(null)))
@@ -70,11 +71,14 @@ export class Game {
     const back = tick(this.s, Date.now())
     if (!saved) this.welcome()
     else if (back.away > 300 && back.gained >= 1) this.returned(back.away, back.gained)
-    else if (this.s.keys > 0) this.choose()
+    else if (this.s.keys > 0) this.next()
     setInterval(() => this.beat(), 250)
     setInterval(() => this.save(), 10_000)
     document.addEventListener('visibilitychange', () => (document.hidden ? this.save() : this.beat()))
     window.addEventListener('pagehide', () => this.save())
+    window.addEventListener('storage', (e) => e.key === KEY && e.newValue && !this.asleep && this.sleep())
+    this.save()
+    setTimeout(() => this.prepare(), 2500)
     this.update()
   }
 
@@ -82,7 +86,59 @@ export class Game {
     return inkOf(this.pal, this.s.regions[regionOf(tile)].family)
   }
   private save(): void {
-    store(this.s)
+    if (!this.asleep) store(this.s)
+  }
+  private sleep(): void {
+    this.asleep = true
+    const wake = (): void => {
+      this.asleep = false
+      this.play.hide()
+      this.map.hide(false)
+      const s = load()
+      if (s) tick(s, Date.now())
+      this.swap(s ?? this.s)
+    }
+    this.show([h('h2', null, 'Open in another tab'), h('p', { class: 'big' }, 'Your game is being played there. This tab has stopped so the two do not fight over your save.'), this.button('Play here instead', wake)], null)
+  }
+  /** Whatever is underneath must not take focus or keys. */
+  private cover(): void {
+    const card = this.card.classList.contains('on')
+    for (const el of [this.top, this.dock, this.sheet]) el.inert = card || this.play.open
+    this.play.root.inert = card
+  }
+  /** Something is waiting to be opened. */
+  private next(): void {
+    if (this.s.told.includes('torus')) this.choose()
+    else this.reveal()
+  }
+  /** Make the Knot of the newest open region in the background. */
+  private prepare(): void {
+    const s = this.s
+    const tile = s.regions.flatMap((r, i) => (r.open && !r.done && !s.work[centreTile(i)] ? [centreTile(i)] : [])).pop()
+    if (tile === undefined) return
+    const key = this.knotKey(tile)
+    if (this.ahead?.key === key) return
+    const made = doodle(s.tiles[tile].type, paramsFor(s, tile, 0), seedNow())
+    made.catch(() => (this.ahead = null))
+    this.ahead = { key, made }
+  }
+  private knotKey(tile: number): string {
+    return `${this.s.seed}:${tile}:${undone(this.s)}`
+  }
+  /** The map is a picture, so keyboards and screen readers get the tiles as a list. */
+  private list(): void {
+    const s = this.s
+    const open = this.play.open || this.card.classList.contains('on')
+    const tiles = s.tiles.flatMap((_, i) => (isOpen(s, i) ? [i] : []))
+    const key = `${open}${s.seed}${tiles.map((i) => `${i}.${isLit(s, i) ? s.tiles[i].rank : '-'}${s.work[i] ? 'w' : ''}`)}`
+    if (key === this.asideKey || (!open && this.aside.contains(document.activeElement))) return
+    this.asideKey = key
+    this.aside.hidden = open
+    this.aside.replaceChildren(...tiles.map((i) => {
+      const name = DEFS[s.tiles[i].type].name
+      const about = isCentre(i) ? (isLit(s, i) ? 'Knot, undone' : `Knot, ${name}`) : `${name}, ${s.tiles[i].rank ? `level ${s.tiles[i].rank} solved` : 'not solved yet'}`
+      return h('button', { onclick: () => (this.map.sel === i || this.pick(i), (this.sheet.querySelector('.main, button') as HTMLElement | null)?.focus()) }, `${FAMILY[s.regions[regionOf(i)].family]}: ${about}${s.work[i] ? ', in progress' : ''}`)
+    }))
   }
   private theme(): void {
     const t = this.s.options.theme
@@ -107,6 +163,8 @@ export class Game {
     this.curl.hidden = !s.told.includes('torus')
     this.lapBtn.hidden = !canLap(s) || this.play.open
     for (const f of this.live) f()
+    this.list()
+    this.cover()
     if (this.play.open) this.play.refresh()
   }
   private say(text: string, ms = 4200): void {
@@ -116,6 +174,16 @@ export class Game {
     this.toastTimer = window.setTimeout(() => this.toast.classList.remove('on'), ms)
   }
   private toastTimer = 0
+  /** Another tab is playing this save; this one must not write over it. */
+  private asleep = false
+  /** The puzzle being made for the player. */
+  private pending: { tile: number; d: number; s: State; made: Promise<Puzzle> } | null = null
+  /** The next Knot, made ahead of time because big ones take a while. */
+  private ahead: { key: string; made: Promise<Puzzle> } | null = null
+  private aside = h('nav', { class: 'aside', 'aria-label': 'Tiles' })
+  private asideKey = ''
+  private top: HTMLElement
+  private dock: HTMLElement
   private once(key: string, f: () => void): void {
     if (this.s.told.includes(key)) return
     this.s.told.push(key)
@@ -127,12 +195,14 @@ export class Game {
   private show(kids: (Node | null)[], close: (() => void) | null, tone = 'var(--ink)'): void {
     this.card.replaceChildren(h('div', { class: 'body', style: `--spot:${tone}` }, ...kids))
     this.card.classList.add('on')
+    this.cover()
     this.shut = close && (() => (this.hideCard(), close()))
     if (matchMedia('(pointer: fine)').matches) (this.card.querySelector('.main') as HTMLElement | null)?.focus({ preventScroll: true })
   }
   private hideCard(): void {
     this.card.classList.remove('on')
     this.shut = null
+    this.cover()
   }
   private button(text: string, f: () => void, kind = 'main'): HTMLButtonElement {
     return h('button', { class: kind, onclick: f }, text)
@@ -153,7 +223,7 @@ export class Game {
       h('p', { class: 'sum' }, icon('hint', 34), h('b', null, fmt(got))),
       h('p', { class: 'fine' }, hasPerk(this.s, 'shade') ? 'Afterglow keeps them at full speed for up to 24 hours.' : `They work slower without you, for up to ${TUNE.awayHours} hours.`),
       this.button('Collect', () => this.shut?.()),
-    ], () => (this.s.keys > 0 ? this.choose() : undefined))
+    ], () => (this.s.keys > 0 ? this.next() : undefined))
   }
 
   /* The map and its sheet. */
@@ -286,21 +356,35 @@ export class Game {
 
   /* Playing. */
 
-  private start(tile: number, d: number): void {
+  private start(tile: number, d: number, sure = false): void {
     sound.wake()
     const s = this.s
     const knot = isCentre(tile)
     const type = s.tiles[tile].type
     const have = s.work[tile]
     if (have && (knot || have.d === d)) return this.enter(tile)
+    if (have && !sure && touched(have))
+      return this.show([
+        h('h2', null, `Level ${have.d} is half done`),
+        h('p', { class: 'big' }, `This tile holds one board at a time. Starting level ${d} throws the other one away.`),
+        h('div', { class: 'row' }, this.button(`Start level ${d}`, () => (this.hideCard(), this.start(tile, d, true)), 'plain'), this.button('Keep it', () => this.shut?.())),
+      ], () => undefined, this.spot(tile))
     this.play.wait(tile, type, knot)
     this.map.hide(true)
     const began = performance.now()
-    order(type, paramsFor(s, tile, d), seedNow()).then(
+    // Coming back to a puzzle that is still being made picks up the same one.
+    let job = this.pending
+    if (job?.tile !== tile || job.d !== d || job.s !== s) {
+      const made = knot && this.ahead?.key === this.knotKey(tile) ? this.ahead.made : order(type, paramsFor(s, tile, d), seedNow())
+      job = this.pending = { tile, d, s, made }
+    }
+    const mine = job
+    job.made.then(
       (p) => {
         // Long enough to read as a press, never long enough to annoy.
         setTimeout(() => {
-          if (this.play.tile !== tile || this.s !== s) return
+          if (this.pending !== mine || this.play.tile !== tile || this.s !== s) return
+          this.pending = null
           begin(s, tile, d, p)
           this.map.forget(tile)
           this.enter(tile)
@@ -308,12 +392,16 @@ export class Game {
         }, Math.max(0, 260 - (performance.now() - began)))
       },
       () => {
+        if (this.pending !== mine) return
+        this.pending = this.ahead = null
         this.leave()
         this.say('The press jammed. Try that one again.')
       },
     )
   }
   private enter(tile: number): void {
+    // Keys belong to the board now, not to whichever button opened it.
+    ;(document.activeElement as HTMLElement | null)?.blur()
     this.map.hide(true)
     this.play.show(tile)
     this.update()
@@ -459,6 +547,7 @@ export class Game {
     setTimeout(() => {
       this.map.home(centreTile(region))
       if (this.s.keys > 0) this.choose()
+      this.prepare()
     }, 1700)
     this.save()
     this.update()
@@ -572,7 +661,8 @@ export class Game {
     this.map.home(0)
     this.save()
     this.update()
-    if (s.keys > 0) this.choose()
+    if (s.keys > 0) this.next()
+    this.prepare()
   }
 
   /** For tests and tinkering from the console. */

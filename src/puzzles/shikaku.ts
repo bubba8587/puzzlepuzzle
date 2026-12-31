@@ -135,6 +135,7 @@ export const shikaku: Def<C> = {
       const r = unpack(p.w, p.h, v[i])
       return r.w * r.h !== area ? [i] : []
     }),
+  ousts: (p, v, s) => p.c.num.flatMap((_, i) => (i !== s && v[i] && hits(unpack(p.w, p.h, v[i]), unpack(p.w, p.h, v[s])) ? [i] : [])),
   where: (p, s) => [(p.c.num[s][0] % p.w) + 0.5, Math.floor(p.c.num[s][0] / p.w) + 0.5],
   bounds: (p) => [0, 0, p.w, p.h],
   draw(pen, p, view) {

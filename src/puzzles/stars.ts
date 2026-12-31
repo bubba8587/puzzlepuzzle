@@ -162,7 +162,7 @@ export const stars: Def<C> = {
     pen.box(0, 0, n, n, pal.ink, pen.mini ? 0.1 : 0.075)
     if (!pen.mini) for (let s = 0; s < k; s++) drawStar(pen, n / 2 + (s - (k - 1) / 2) * 0.55, -0.4, 0.22, pal.ink)
   },
-  input: paint(['Star', 'Dot']),
+  input: paint(['Star', 'Dot'], { dots: true }),
 }
 
 function drawStar(pen: Pen, x: number, y: number, r: number, col: string): void {

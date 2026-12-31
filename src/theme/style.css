@@ -76,6 +76,34 @@ button {
 button:disabled {
   cursor: default;
 }
+/* Labels are rewritten while the game runs; clicks must land on the button, which stays. */
+button > * {
+  pointer-events: none;
+}
+.aside:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.aside {
+  position: absolute;
+  left: 14px;
+  top: calc(env(safe-area-inset-top) + 84px);
+  max-height: 60%;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  background: var(--raised);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+.aside button {
+  text-align: left;
+  padding: 6px 10px;
+}
 :focus-visible {
   outline: 3px solid var(--spot, var(--ink));
   outline-offset: 2px;
@@ -416,7 +444,12 @@ button.buy:disabled {
   height: 100%;
 }
 .say {
-  min-height: 1.4em;
+  /* Room for two lines at all times, so the board never moves under a finger. */
+  height: 2.6em;
+  line-height: 1.25;
+  display: grid;
+  place-content: center;
+  text-wrap: balance;
   text-align: center;
   font-weight: 650;
   font-size: 0.94rem;

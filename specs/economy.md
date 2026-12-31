@@ -18,13 +18,13 @@ All numbers are in `TUNE` in `src/world/economy.ts`.
 
 ## Laps
 
-Taking a lap multiplies everything for good by 1.5, plus 0.5 for every loop closed. Boosts from separate laps multiply each other. Knot hints cost five times more each lap, and every puzzle starts one step further up its ladder.
+Taking a lap multiplies everything for good by 1.5, plus 0.5 for every loop closed. Boosts from separate laps multiply each other. Knot hints cost four times more each lap, and every puzzle starts one step further up its ladder.
 
 ## Hints
 
-A hint corrects a mistake if there is one, otherwise it settles a slot that is still missing. The player can pay more to choose the slot.
+A hint corrects a mistake if there is one, otherwise it settles a slot that is still missing. Anything the player drew that cannot stay beside it is cleared. The player can pay more to choose the slot.
 
-- Normal puzzles: the first hint is free, then a tenth of the solve's worth, rising by 30% each.
+- Normal puzzles: the first hint is free. After that the price is a share of what the puzzle pays, set by how many pieces it has, so buying all of them always costs more than solving it earns. The last piece costs four times the first.
 - Knots: the price rises 5% for each hundredth of the Knot revealed, so buying the whole thing costs about twenty times what buying the first 40% does.
 
 ## Pacing targets

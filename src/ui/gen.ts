@@ -11,6 +11,9 @@ class Bench {
   private jobs = new Map<number, Job>()
   private next = 1
   constructor() {
+    this.hire()
+  }
+  private hire(): void {
     try {
       this.worker = new Maker()
       this.worker.onmessage = (e: MessageEvent<{ id: number; puzzle?: Puzzle; error?: string }>) => {
@@ -23,6 +26,13 @@ class Bench {
     } catch {
       this.worker = null
     }
+  }
+  /** Forget everything in the queue, including what is being made right now. */
+  clear(): void {
+    if (!this.jobs.size || !this.worker) return
+    this.worker.terminate()
+    this.jobs.clear()
+    this.hire()
   }
   private fallBack(): void {
     this.worker = null
@@ -52,7 +62,11 @@ class Bench {
 
 let front: Bench | null = null
 let back: Bench | null = null
-/** Puzzles the player is waiting for. */
-export const order = (t: TypeId, p: Params, seed: number): Promise<Puzzle> => (front ??= new Bench()).make(t, p, seed)
+/** The puzzle the player is waiting for. Only the latest order counts; earlier ones are dropped and never answer. */
+export function order(t: TypeId, p: Params, seed: number): Promise<Puzzle> {
+  front ??= new Bench()
+  front.clear()
+  return front.make(t, p, seed)
+}
 /** Little puzzles for the map, kept out of the player's way. */
 export const doodle = (t: TypeId, p: Params, seed: number): Promise<Puzzle> => (back ??= new Bench()).make(t, p, seed)

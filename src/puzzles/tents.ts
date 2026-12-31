@@ -128,7 +128,7 @@ export const tents: Def<C> = {
     rowsOf(w, h).forEach((l, i) => mark(p.c.rows[i], l, -0.4, i + 0.53))
     colsOf(w, h).forEach((l, i) => mark(p.c.cols[i], l, i + 0.5, -0.37))
   },
-  input: paint(['Tent', 'Grass'], { skip: (p, s) => (p.c as C).tree[s] === 1 }),
+  input: paint(['Tent', 'Grass'], { skip: (p, s) => (p.c as C).tree[s] === 1, dots: true }),
 }
 
 function drawTree(pen: Pen, x: number, y: number): void {

@@ -18,6 +18,8 @@ export function begin(s: State, tile: number, d: number, p: Puzzle): Work {
   return w
 }
 
+/** Has the player done anything on this board yet? */
+export const touched = (w: Work): boolean => w.h.length > 0 || w.v.some((x, i) => x !== 0 && !w.p.g.includes(i))
 /** 0 free, 1 printed with the puzzle, 2 filled in by a hint. */
 export const lockOf = (w: Work, slot: number): 0 | 1 | 2 => (w.p.g.includes(slot) ? 1 : w.h.includes(slot) ? 2 : 0)
 
@@ -39,7 +41,8 @@ export const solved = (w: Work): boolean => DEFS[w.p.t].check(w.p, w.v)
 export function hintSlot(w: Work, rng: Rng): number {
   const def = DEFS[w.p.t]
   const free = w.p.a.map((_, i) => i).filter((i) => lockOf(w, i) === 0 && !rightAt(def, w.p, i, w.v[i]))
-  const wrong = def.digits || def.blank !== undefined ? free.filter((i) => w.v[i] !== 0) : []
+  // In Pipes every slot always holds something, so nothing there counts as a mistake.
+  const wrong = def.same ? [] : free.filter((i) => w.v[i] !== 0)
   return free.length ? rng.pick(wrong.length ? wrong : free) : -1
 }
 
@@ -55,6 +58,7 @@ export function hint(s: State, tile: number, rng: Rng, aimed = -1): number {
   w.v[slot] = w.p.a[slot]
   w.n[slot] = 0
   w.h.push(slot)
+  for (const i of DEFS[w.p.t].ousts?.(w.p, w.v, slot) ?? []) if (lockOf(w, i) === 0) w.v[i] = 0
   return slot
 }
 

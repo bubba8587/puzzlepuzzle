@@ -48,7 +48,7 @@ Each process handles provenance the same way everywhere here: new content takes 
 | Process | Areas | Config |
 |---|---|---|
 | Search | Queue, Decisions, Specs | The governing decision and its spec |
-| Observe | Functional code, Tests | Reproduce it |
+| Observe | Functional code, Tests | Reproduce it. `npm run playtest -- manners` is where touch bugs go |
 | Prove | Functional code, Specs | Say which side is wrong |
 | Add | Queue | If the intent is wrong or missing, a DTE inbox item. Ends the chain |
 | Add | Tests | The check that would have caught it |

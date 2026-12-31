@@ -131,6 +131,8 @@ export interface Def<C = any> {
   blank?: number
   /** Overrides plain equality with the answer. */
   same?(p: Puzzle<C>, slot: number, value: number): boolean
+  /** Slots that cannot stay once this one is settled, such as a rectangle drawn across it. */
+  ousts?(p: Puzzle<C>, v: ArrayLike<number>, slot: number): number[]
   /** Where a slot sits, for hint sparks and picking a slot. */
   where(p: Puzzle<C>, slot: number): [number, number]
   bounds(p: Puzzle<C>): [number, number, number, number]

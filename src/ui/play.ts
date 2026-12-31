@@ -15,6 +15,8 @@ export const LEVELS = ['', 'Warm-up', 'Easy', 'Fair', 'Tricky', 'Hard', 'Nasty',
 
 export interface PlayEvents {
   leave(): void
+  /** The solve is in the books; the card can wait for the animation. */
+  banked(): void
   won(w: Win): void
   changed(): void
   help(t: TypeId, example: Puzzle | null): void
@@ -29,6 +31,7 @@ export class PlayScreen {
   private rng = new Rng(Date.now() >>> 0)
   private over = false
   private note = 0
+  private sizes = new ResizeObserver(() => this.view?.resize())
 
   constructor(
     private state: () => State,
@@ -36,7 +39,6 @@ export class PlayScreen {
     private spot: (tile: number) => string,
     private on: PlayEvents,
   ) {
-    new ResizeObserver(() => this.view?.resize()).observe(this.root)
     window.addEventListener('keydown', (e) => this.key(e))
   }
   get open(): boolean {
@@ -114,14 +116,19 @@ export class PlayScreen {
       h('div', { class: 'hints' }, b.hint, b.aim),
     )
     this.root.classList.add('on')
+    // The stage itself, since the lines under it can change height on their own.
+    this.sizes.disconnect()
+    this.sizes.observe(stage)
     view.resize()
     b.fit.hidden = b.hand.hidden = !view.dense
     if (def.input.drag === 'pan') b.hand.hidden = true
     this.pad()
     this.refresh()
-    requestAnimationFrame(() => view.resize())
+    // A board that was finished but never counted, say because the page closed that second.
+    if (solved(w)) this.finish()
   }
   hide(): void {
+    this.sizes.disconnect()
     this.tile = -1
     this.view = null
     this.root.classList.remove('on')
@@ -234,8 +241,7 @@ export class PlayScreen {
     sound.hint()
     if (v.sel === got) v.sel = -1
     v.spark(got)
-    if (wrong && before[got] !== 0 && v.def.blank !== undefined && before[got] !== v.def.blank) this.say('That one was wrong. Fixed.')
-    else if (wrong && before[got] !== 0 && v.def.digits) this.say('That one was wrong. Fixed.')
+    if (wrong && before[got] !== 0 && !v.def.same) this.say('That one was wrong. Fixed.')
     this.refresh()
   }
 
@@ -243,13 +249,16 @@ export class PlayScreen {
     this.over = true
     const v = this.view!
     const tile = this.tile
+    const w = win(this.state(), tile)
+    if (!w) return void (this.over = false)
+    v.frozen = true
+    this.on.banked()
     v.celebrate()
     navigator.vibrate?.([15, 40, 15])
     this.root.classList.add('over')
     setTimeout(() => {
       this.root.classList.remove('over')
-      const w = win(this.state(), tile)
-      if (w) this.on.won(w)
+      this.on.won(w)
     }, 900)
     if (isCentre(tile)) sound.knot()
     else sound.win()
@@ -268,6 +277,7 @@ export class PlayScreen {
     else if (e.key === 'Backspace' || e.key === 'Delete') v.type(0)
     else if (e.key === ' ' && v.def.digits) e.preventDefault(), this.toggle('notes')
     else if (e.key === ' ' && v.def.input.tools) e.preventDefault(), this.tool(!v.second)
+    else if (!v.def.digits && (e.key === 'Enter' || e.key.toLowerCase() === 'x') && !(e.target as HTMLElement).closest('button')) e.preventDefault(), v.press(e.key !== 'Enter')
     else if (e.key === 'Escape') this.on.leave()
   }
 }
