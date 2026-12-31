@@ -40,7 +40,7 @@ export interface State {
   version: 1
   seed: number
   lap: number
-  /** Loops and laps banked from earlier laps; raises everything. */
+  /** Boost earned by earlier laps. Multiplies everything. */
   wound: number
   hints: number
   /** Hints earned this lap. */
@@ -81,7 +81,7 @@ export function newLap(seed: number, lap: number, now: number): State {
     tiles[centreTile(i)].type = rng.pick(giants)
   })
   return {
-    version: 1, seed, lap, wound: 0, hints: 0, earned: 0, tiles, regions, keys: 0, work: {}, recent: [], solves: 0, stats: {}, seen: now, told: [],
+    version: 1, seed, lap, wound: 1, hints: 0, earned: 0, tiles, regions, keys: 0, work: {}, recent: [], solves: 0, stats: {}, seen: now, told: [],
     options: { sound: true, theme: 'auto' },
   }
 }

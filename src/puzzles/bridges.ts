@@ -174,6 +174,7 @@ export const bridges: Def<C> = {
     p.c.isle.forEach(([x, y, n], i) => {
       const s = sum(p.c, view.v, i)
       const done = s === n
+      if (done) pen.disc(x + 0.5, y + 0.5, 0.42, pal.raised)
       pen.disc(x + 0.5, y + 0.5, 0.42, done ? pen.tint(pen.spot, 0.22) : pal.raised, s > n ? pal.bad : pal.ink, mini ? 0.09 : 0.055)
       pen.text(x + 0.5, y + 0.53, String(n), 0.5, s > n ? pal.bad : pal.ink, 700)
     })

@@ -16,6 +16,10 @@
 
 All numbers are in `TUNE` in `src/world/economy.ts`.
 
+## Laps
+
+Taking a lap multiplies everything for good by 1.5, plus 0.5 for every loop closed. Boosts from separate laps multiply each other. Knot hints cost five times more each lap, and every puzzle starts one step further up its ladder.
+
 ## Hints
 
 A hint corrects a mistake if there is one, otherwise it settles a slot that is still missing. The player can pay more to choose the slot.
@@ -32,5 +36,7 @@ A hint corrects a mistake if there is one, otherwise it settles a slot that is s
 | First Knot, hours played | 0.5 to 1 | 0.5 to 1 | 0.5 to 1.2 |
 | Whole lap, hours played | 15 to 25 | 10 to 15 | 8 to 12 |
 | Whole lap, days | 20 to 30 | 6 to 10 | 4 to 6 |
+
+A second lap should take a regular player one to two times as long as the first, less if they closed loops. The simulated players never go out of their way to close one, so theirs is the slow case.
 
 No later Knot should take a regular player more than twice as long as the one before it.

@@ -20,6 +20,7 @@ export const TUNE = {
   coilGrowth: 1.18,
   loop: 1.25,
   knot: 2.5,
+  /** How much each point of lap gain adds to that lap's boost. Laps multiply. */
   wound: 0.5,
   mix: 0.2,
   slip: 0.8,
@@ -30,7 +31,7 @@ export const TUNE = {
   knotHint: 600,
   /** How much dearer each later Knot is than the one before. */
   knotSteps: [30, 24, 18, 15, 12, 8],
-  lapStep: 500,
+  lapStep: 5,
   /** Price growth for each hundredth of a Knot revealed. */
   knotGrowth: 1.05,
   /** Choosing the exact spot costs this many times more. */
@@ -56,7 +57,7 @@ export const closedLines = (s: State): number[] => LINES.flatMap((l, k) => (l.ev
 
 export function boost(s: State): number {
   const knots = s.regions.filter((r) => r.done).length
-  return TUNE.knot ** knots * TUNE.loop ** closedLines(s).length * (1 + TUNE.wound * s.wound)
+  return TUNE.knot ** knots * TUNE.loop ** closedLines(s).length * s.wound
 }
 
 export const coilPower = (coils: number): number => (1 + TUNE.coil * coils) * 2 ** Math.floor(coils / 25)
@@ -135,5 +136,6 @@ export function away(s: State, seconds: number): { hints: number; counted: numbe
   return { hints: rate(s) * counted * (glow ? 1 : TUNE.awayRate), counted }
 }
 
-export const lapGain = (s: State): number => 1 + closedLines(s).length
+/** What taking a lap now would multiply everything by, for good. */
+export const lapBoost = (s: State): number => 1 + TUNE.wound * (1 + closedLines(s).length)
 export const homeOf = (tile: number): number => centreTile(regionOf(tile))

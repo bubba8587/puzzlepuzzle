@@ -3,10 +3,10 @@ import { DEFS, TYPES, typesIn } from '../puzzles'
 import type { FamilyId, Palette, Puzzle, TypeId } from '../puzzles/types'
 import { DARK, inkOf, LIGHT, paint } from '../theme/palette'
 import { trefoil } from '../theme/pen'
-import { affordable, boost, closedLines, coilPower, coilsFor, hasPerk, homeOf, lapGain, mixOf, pay, PERKS, rate, tileRate, TUNE, worth } from '../world/economy'
+import { affordable, boost, closedLines, coilPower, coilsFor, hasPerk, homeOf, lapBoost, mixOf, pay, PERKS, rate, tileRate, TUNE } from '../world/economy'
 import { begin, canLap, lap, openRegion, tick, wind, type Win } from '../world/play'
 import { exportSave, importSave, load, store } from '../world/save'
-import { isLit, isOpen, knotTypes, MAX_RANK, newLap, paramsFor, undone, type State } from '../world/state'
+import { isLit, isOpen, MAX_RANK, newLap, paramsFor, undone, type State } from '../world/state'
 import { centreTile, isCentre, LINES, linesThrough, regionOf } from '../world/torus'
 import { clock, fmt, h, icon, span } from './dom'
 import { doodle, order } from './gen'
@@ -243,7 +243,7 @@ export class Game {
     levels()
     live(() => {
       const keep = w && w.d === this.level
-      go.replaceChildren(h('span', null, keep ? `Continue level ${w.d}` : `${LEVELS[this.level]}`), h('b', null, icon('hint', 18), `${fmt(pay(s, tile, this.level, keep ? w.slips : 0).total)}`))
+      go.replaceChildren(h('span', null, keep ? `Continue level ${w.d}` : `Level ${this.level}, ${LEVELS[this.level].toLowerCase()}`), h('b', null, icon('hint', 18), `${fmt(pay(s, tile, this.level, keep ? w.slips : 0).total)}`))
     })
     const kids: Node[] = [top(DEFS[type].name, earns), picks, h('div', { class: 'row' }, go)]
     if (t.rank) {
@@ -465,15 +465,14 @@ export class Game {
   }
 
   private askLap(): void {
-    const gain = lapGain(this.s)
-    const next = 1 + TUNE.wound * (this.s.wound + gain)
+    const loops = closedLines(this.s).length
     this.show([
       h('h2', null, `Lap ${this.s.lap} complete`),
       h('p', { class: 'big' }, 'All seven Knots are undone. Go round again?'),
       h('ul', { class: 'bill' },
         h('li', null, h('span', null, 'New world, new puzzles, one step harder'), h('b', null, `lap ${this.s.lap + 1}`)),
-        h('li', null, h('span', null, `For the lap, plus ${gain - 1} closed loop${gain === 2 ? '' : 's'}`), h('b', null, `+${gain}`)),
-        h('li', null, h('span', null, 'Everything earns, for good'), h('b', null, `×${next.toFixed(1)}`)),
+        h('li', null, h('span', null, `For the lap and ${loops} closed loop${loops === 1 ? '' : 's'}`), h('b', null, `×${lapBoost(this.s).toFixed(1)}`)),
+        h('li', null, h('span', null, 'Everything earns, for good'), h('b', null, `×${fmt(this.s.wound * lapBoost(this.s), true)}`)),
       ),
       h('p', { class: 'fine' }, 'Your hints, tiles and perks start over. Closing more loops first makes the boost bigger.'),
       h('div', { class: 'row' }, this.button('Not yet', () => this.shut?.(), 'plain'), this.button('Take the lap', () => {
@@ -525,7 +524,7 @@ export class Game {
       h('header', null, h('h2', { class: 'logo' }, 'puzzle', h('span', null, 'puzzle')), h('button', { class: 'icon', 'aria-label': 'Close', onclick: () => this.shut?.() }, icon('close'))),
       h('ul', { class: 'bill' },
         h('li', null, h('span', null, 'Income'), h('b', null, `${fmt(rate(s), true)} a second`)),
-        h('li', null, h('span', null, `Boost from ${undone(s)} Knot${undone(s) === 1 ? '' : 's'}${loops ? `, ${loops} loop${loops === 1 ? '' : 's'}` : ''}${s.wound ? ', earlier laps' : ''}`), h('b', null, `×${fmt(boost(s), true)}`)),
+        h('li', null, h('span', null, `Boost from ${undone(s)} Knot${undone(s) === 1 ? '' : 's'}${loops ? `, ${loops} loop${loops === 1 ? '' : 's'}` : ''}${s.lap > 1 ? ', earlier laps' : ''}`), h('b', null, `×${fmt(boost(s), true)}`)),
         h('li', null, h('span', null, 'Puzzles solved'), h('b', null, fmt(total))),
         s.lap > 1 ? h('li', null, h('span', null, 'Lap'), h('b', null, String(s.lap))) : null,
       ),
@@ -578,6 +577,6 @@ export class Game {
 
   /** For tests and tinkering from the console. */
   get debug() {
-    return { map: this.map, play: this.play, worth, knotTypes }
+    return { map: this.map, play: this.play, defs: DEFS }
   }
 }

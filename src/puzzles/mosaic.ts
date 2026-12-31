@@ -2,7 +2,7 @@
 import { differsSwitch, gradeOf, settle, trim, type Model } from '../engine/forge'
 import { exactly } from '../engine/rules'
 import { Sat } from '../engine/sat'
-import { grid, near8, paint, wash } from './kit'
+import { block as square, grid, near8, paint, wash } from './kit'
 import { at, P, type Def } from './types'
 
 /** Clue per cell, -1 for none. */
@@ -63,7 +63,7 @@ export const mosaic: Def<C> = {
       const y = Math.floor(s / w)
       const v = view.v[s]
       wash(pen, s, x, y, view)
-      if (v === 1) pen.fill(x + 0.03, y + 0.03, 0.94, 0.94, pen.spot, 0.06)
+      if (v === 1) square(pen, s, x, y, view, pen.spot)
       const k = p.c.n[s]
       const done = k >= 0 && block(w, h, s).every((j) => view.v[j]) && !view.bad.has(s)
       if (k >= 0) pen.text(x + 0.5, y + 0.54, String(k), 0.56, view.bad.has(s) ? pen.pal.bad : v === 1 ? pen.tint(pen.pal.paper, done ? 0.4 : 1) : done ? pen.pal.faint : pen.pal.ink, 650)

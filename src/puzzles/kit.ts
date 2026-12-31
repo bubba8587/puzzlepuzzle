@@ -72,7 +72,8 @@ export function wash(pen: Pen, slot: number, x: number, y: number, view: View): 
   if (view.bad.has(slot)) pen.fill(x, y, 1, 1, pen.tint(pen.pal.bad, 0.22))
 }
 
-export function digitCell(pen: Pen, slot: number, x: number, y: number, view: View, max: number): void {
+/** `room` is where pencil marks may go inside the cell: left, top and size. */
+export function digitCell(pen: Pen, slot: number, x: number, y: number, view: View, max: number, room: [number, number, number] = [0.04, 0.06, 0.92]): void {
   const v = view.v[slot]
   if (view.sel >= 0 && !pen.mini) {
     if (slot === view.sel) pen.fill(x, y, 1, 1, pen.tint(pen.spot, 0.3))
@@ -88,16 +89,23 @@ export function digitCell(pen: Pen, slot: number, x: number, y: number, view: Vi
       if (view.notes[slot] & (1 << d)) {
         const c = (d - 1) % side
         const r = ((d - 1) / side) | 0
-        pen.text(x + (c + 0.6) / (side + 0.2), y + (r + 0.65) / (side + 0.2), String(d), side === 4 ? 0.2 : 0.26, pen.pal.soft, 550)
+        const k = room[2] / side
+        pen.text(x + room[0] + (c + 0.5) * k, y + room[1] + (r + 0.5) * k, String(d), k * 0.88, pen.pal.soft, 600)
       }
   }
+}
+
+/** A filled square, a little smaller when a hint put it there so the yellow shows. */
+export function block(pen: Pen, slot: number, x: number, y: number, view: View, color: string): void {
+  const m = view.lock[slot] === 2 && !pen.mini ? 0.13 : 0.05
+  pen.fill(x + m, y + m, 1 - 2 * m, 1 - 2 * m, color, 0.08)
 }
 
 /** A filled square (1) or the small dot that means "stays empty" (2). */
 export function shadeCell(pen: Pen, slot: number, x: number, y: number, view: View, fill = true): void {
   wash(pen, slot, x, y, view)
   const v = view.v[slot]
-  if (v === 1 && fill) pen.fill(x + 0.05, y + 0.05, 0.9, 0.9, view.bad.has(slot) ? pen.pal.bad : pen.spot, 0.08)
+  if (v === 1 && fill) block(pen, slot, x, y, view, view.bad.has(slot) ? pen.pal.bad : pen.spot)
   else if (v === 2 && !pen.mini) pen.disc(x + 0.5, y + 0.5, 0.08, pen.pal.soft)
 }
 

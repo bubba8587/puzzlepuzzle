@@ -2,7 +2,7 @@
 import type { Rng } from '../engine/rng'
 import { DEFS } from '../puzzles'
 import { type Puzzle, rightAt } from '../puzzles/types'
-import { away, closedLines, coilCost, hintCost, lapGain, pay, rate, type Pay } from './economy'
+import { away, closedLines, coilCost, hintCost, lapBoost, pay, rate, type Pay } from './economy'
 import { isLit, MAX_RANK, newLap, type State, undone, type Work } from './state'
 import { isCentre, regionOf } from './torus'
 
@@ -139,5 +139,5 @@ export const canLap = (s: State): boolean => undone(s) === s.regions.length
 
 export function lap(s: State, seed: number, now: number): State {
   const n = newLap(seed, s.lap + 1, now)
-  return { ...n, wound: s.wound + lapGain(s), stats: s.stats, told: s.told, options: s.options }
+  return { ...n, wound: s.wound * lapBoost(s), stats: s.stats, told: s.told, options: s.options }
 }

@@ -99,7 +99,7 @@ export class PlayScreen {
       tools.push(b.tools)
     }
     b.hand = h('button', { class: 'icon', 'aria-label': 'Drag moves the board', 'aria-pressed': 'false', onclick: () => this.toggle('hand') }, icon('hand', 21))
-    b.fit = h('button', { class: 'icon', 'aria-label': 'See the whole board', onclick: () => view.fitAll() }, icon('page', 21))
+    b.fit = h('button', { class: 'icon', 'aria-label': 'See the whole board', onclick: () => view.fitAll() }, icon('fit', 21))
     b.hint = h('button', { class: 'hint', onclick: () => this.buy(-1) })
     b.aim = h('button', { class: 'hint aim', 'aria-pressed': 'false', onclick: () => this.aim() })
     b.pad = h('div', { class: 'pad' })

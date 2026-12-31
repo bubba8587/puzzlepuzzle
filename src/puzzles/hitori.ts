@@ -2,7 +2,7 @@
 import { cuts } from '../engine/connect'
 import { differsSwitch, gradeOf, settle, type Model } from '../engine/forge'
 import { type Lit, Sat } from '../engine/sat'
-import { colsOf, grid, near4, paint, patches, rowsOf } from './kit'
+import { block, colsOf, grid, near4, paint, patches, rowsOf } from './kit'
 import { at, P, type Def } from './types'
 
 type C = { n: number[] }
@@ -93,7 +93,7 @@ export const hitori: Def<C> = {
       const y = Math.floor(s / p.w)
       const v = view.v[s]
       if (view.lock[s] === 2 || view.bad.has(s)) pen.fill(x, y, 1, 1, pen.tint(view.bad.has(s) ? pen.pal.bad : pen.pal.marker, view.bad.has(s) ? 0.22 : 0.55))
-      if (v === 1) pen.fill(x + 0.05, y + 0.05, 0.9, 0.9, pen.spot, 0.08)
+      if (v === 1) block(pen, s, x, y, view, pen.spot)
       if (v === 2) pen.disc(x + 0.5, y + 0.5, 0.36, null, view.lock[s] === 1 ? pen.pal.ink : pen.spot, 0.05)
       pen.text(x + 0.5, y + 0.53, String(p.c.n[s]), 0.52, v === 1 ? pen.tint(pen.pal.paper, 0.75) : pen.pal.ink, 650)
     }

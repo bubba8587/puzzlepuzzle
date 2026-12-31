@@ -46,7 +46,7 @@ export const futoshiki: Def<C> = {
       ctx.beginPath()
       ctx.rect(ox(pen, x + 0.14), oy(pen, y + 0.14), 0.72 * s, 0.72 * s)
       ctx.clip()
-      digitCell(pen, i, x, y, view, p.w)
+      digitCell(pen, i, x, y, view, p.w, [0.18, 0.18, 0.64])
       ctx.restore()
       pen.box(x + 0.14, y + 0.14, 0.72, 0.72, pen.pal.ink, pen.mini ? 0.06 : 0.035, 0.08)
     }

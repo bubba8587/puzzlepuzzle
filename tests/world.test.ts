@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { Rng, range } from '../src/engine/rng'
 import { DEFS, FAMILIES, generate } from '../src/puzzles'
-import { affordable, away, boost, closedLines, coilCost, hintCost, mixOf, pay, rate, tileRate } from '../src/world/economy'
+import { affordable, away, boost, closedLines, coilCost, hintCost, lapBoost, mixOf, pay, rate, tileRate } from '../src/world/economy'
 import { begin, canLap, hint, lap, lockOf, openRegion, solved, tick, win, wind } from '../src/world/play'
 import { exportSave, importSave, parse } from '../src/world/save'
 import { knotTypes, newLap, paramsFor, type State } from '../src/world/state'
@@ -181,8 +181,11 @@ describe('knots, keys and laps', () => {
     expect(s.keys).toBe(0)
     expect(canLap(s)).toBe(true)
     const n = lap(s, 99, 5)
-    expect([n.lap, n.hints, n.wound]).toEqual([2, 0, 1])
-    expect(boost(n)).toBeGreaterThan(1)
+    expect([n.lap, n.hints]).toEqual([2, 0])
+    expect(boost(n)).toBeCloseTo(lapBoost(s))
+    // A second lap stacks on the first instead of fading beside it.
+    n.regions.forEach((r) => (r.open = r.done = true))
+    expect(lap(n, 1, 6).wound).toBeCloseTo(n.wound * lapBoost(n))
   })
   test('lighting a whole line closes a loop', () => {
     const s = fresh()

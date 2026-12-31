@@ -100,7 +100,7 @@ export const kenken: Def<C> = {
   draw(pen, p, view) {
     const n = p.w
     const { pal } = pen
-    for (let i = 0; i < n * n; i++) digitCell(pen, i, i % n, Math.floor(i / n), view, n)
+    for (let i = 0; i < n * n; i++) digitCell(pen, i, i % n, Math.floor(i / n), view, n, [0.16, 0.29, 0.68])
     const owner: number[] = []
     p.c.forEach((c, k) => c.s.forEach((s) => (owner[s] = k)))
     for (let i = 0; i < n * n; i++) {

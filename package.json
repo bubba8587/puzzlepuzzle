@@ -15,7 +15,8 @@
     "audit": "node tools/audit.mjs",
     "bench": "node tools/run.mjs tools/bench.ts",
     "sim": "node tools/run.mjs tools/sim.ts",
-    "check": "npm run audit && npm test && npm run build"
+    "check": "npm run audit && npm test && npm run build",
+    "playtest": "node tools/playtest.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

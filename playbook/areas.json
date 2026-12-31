@@ -11,7 +11,7 @@
     { "name": "Dependencies", "holds": "function", "owner": "agents", "files": ["package.json", "package-lock.json", "vendor/**"] },
     { "name": "Pure Visuals", "holds": "intent", "owner": "agents", "files": ["src/theme/**", "public/**"] },
     { "name": "Builds and releases", "holds": "function", "owner": "agents", "files": ["vite.config.ts", "tsconfig.json", "vercel.json", ".github/**", ".gitignore", "CHANGELOG.md"] },
-    { "name": "Tools/scripts", "holds": "function", "owner": "agents", "files": ["tools/dte.py", "tools/run.mjs", "tools/*.ts"] },
+    { "name": "Tools/scripts", "holds": "function", "owner": "agents", "files": ["tools/dte.py", "tools/run.mjs", "tools/playtest.mjs", "tools/*.ts"] },
     { "name": "Docs", "holds": "intent", "owner": "agents", "files": ["README.md", "docs/**"] },
     { "name": "Queue", "holds": "intent", "owner": "owner and agents", "files": ["queue/**"] }
   ],

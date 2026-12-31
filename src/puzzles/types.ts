@@ -61,6 +61,8 @@ export interface View {
   bad: ReadonlySet<number>
   /** The shape being dragged out right now, for types that draw one. */
   ghost?: { x: number; y: number; w: number; h: number } | null
+  /** Top left corner of what is on screen, in cells, when zoomed in. */
+  corner?: [number, number]
 }
 
 /** What a type's input code may do to the board. */
@@ -132,6 +134,8 @@ export interface Def<C = any> {
   /** Where a slot sits, for hint sparks and picking a slot. */
   where(p: Puzzle<C>, slot: number): [number, number]
   bounds(p: Puzzle<C>): [number, number, number, number]
+  /** Clues outside the grid that stay on screen while the board is panned. */
+  sticky?: boolean
   draw(pen: Pen, p: Puzzle<C>, view: View): void
   /** Set when the player types numbers: the largest one. */
   digits?(p: Puzzle<C>): number

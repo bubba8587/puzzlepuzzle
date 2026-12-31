@@ -174,18 +174,29 @@ export const nonogram: Def<C> = {
     const on = (s: number): boolean => view.v[s] === 1
     const same = (x: number[], y: number[]): boolean => x.length === y.length && x.every((n, i) => n === y[i])
     const size = 0.5
-    rowsOf(w, h).forEach((l, y) => {
-      const clue = p.c.rows[y]
-      const col = same(runs(l, on), clue) ? pal.faint : pal.ink
-      if (!clue.length) pen.text(-0.35, y + 0.53, '0', size, col, 650)
-      clue.forEach((n, i) => pen.text(-0.35 - (clue.length - 1 - i) * 0.55, y + 0.53, String(n), size, col, 650))
-    })
+    const [x0, y0] = nonogram.bounds(p)
+    // Zoomed in, the clues ride along the edge of the screen on a strip of paper.
+    const dx = Math.max(0, (view.corner?.[0] ?? x0) - x0)
+    const dy = Math.max(0, (view.corner?.[1] ?? y0) - y0)
+    const text = (x: number, y: number, n: number | string, col: string): void => pen.text(x, y, String(n), size, col, 650)
+    if (dy) pen.fill(x0 + dx - 1, y0 + dy - 1, w - x0 + 2, 1 - y0, pal.paper)
     colsOf(w, h).forEach((l, x) => {
       const clue = p.c.cols[x]
       const col = same(runs(l, on), clue) ? pal.faint : pal.ink
-      if (!clue.length) pen.text(x + 0.5, -0.35, '0', size, col, 650)
-      clue.forEach((n, i) => pen.text(x + 0.5, -0.35 - (clue.length - 1 - i) * 0.62, String(n), size, col, 650))
+      if (!clue.length) text(x + 0.5, dy - 0.35, 0, col)
+      clue.forEach((n, i) => text(x + 0.5, dy - 0.35 - (clue.length - 1 - i) * 0.62, n, col))
     })
+    if (dy) pen.line(0, dy, w, dy, pal.ink, 0.05)
+    if (dx) pen.fill(x0 + dx - 1, y0 + dy - 1, 1 - x0, h - y0 + 2, pal.paper)
+    rowsOf(w, h).forEach((l, y) => {
+      const clue = p.c.rows[y]
+      const col = same(runs(l, on), clue) ? pal.faint : pal.ink
+      if (!clue.length) text(dx - 0.35, y + 0.53, 0, col)
+      clue.forEach((n, i) => text(dx - 0.35 - (clue.length - 1 - i) * 0.55, y + 0.53, n, col))
+    })
+    if (dx) pen.line(dx, 0, dx, h, pal.ink, 0.05)
+    if (dy) pen.fill(x0 + dx - 1, y0 + dy - 1, 1 - x0, 1 - y0, pal.paper)
   },
+  sticky: true,
   input: paint(['Fill', 'Dot']),
 }

@@ -1,6 +1,6 @@
 // dte:C1 windOrUnpick, dte:A3 grindTheImpossible
-// Plays one lap with made-up players and prints when each Knot falls: npm run sim
-import { coilCost, hintCost, mixOf, pay, rate, tileRate, TUNE, worth } from '../src/world/economy'
+// Plays two laps with made-up players and prints when each Knot falls: npm run sim
+import { coilCost, hintCost, lapBoost, mixOf, pay, rate, tileRate, TUNE, worth } from '../src/world/economy'
 import { openRegion, tick } from '../src/world/play'
 import { isLit, newLap, undone, type State, type Work } from '../src/world/state'
 import { centreTile, isCentre, petalsOf, SIZE } from '../src/world/torus'
@@ -27,8 +27,9 @@ const PLAYERS: Player[] = [
 /** Slots to find in the Knots met first, second, and so on (measured from the generators). */
 const TOTAL = [95, 150, 190, 230, 260, 300, 330]
 
-function run(p: Player): void {
-  const s: State = newLap(7, 1, 0)
+function run(p: Player, lapNo = 1, wound = 1): number {
+  const s: State = newLap(7, lapNo, 0)
+  s.wound = wound
   let now = 0
   let active = 0
   const lines: string[] = []
@@ -47,7 +48,7 @@ function run(p: Player): void {
     }
   }
   const lit = (): number[] => Array.from({ length: SIZE }, (_, i) => i).filter((i) => !isCentre(i) && isLit(s, i))
-  while (undone(s) < 7 && active < 3600 * 80) {
+  while (undone(s) < 7 && active < 3600 * 120) {
     const k = undone(s)
     const region = s.regions.findIndex((r) => r.open && !r.done)
     if (region < 0) break
@@ -99,6 +100,8 @@ function run(p: Player): void {
     s.recent = [...s.recent, s.tiles[best].type].slice(-6)
     s.tiles[best].rank = Math.max(s.tiles[best].rank, level)
   }
-  console.log(`${p.name} (mix ${mixOf(s.recent).toFixed(1)}, ${s.solves} solves)\n${lines.join('\n')}`)
+  const again = lapBoost(s)
+  console.log(`${p.name}, lap ${lapNo}, next lap ×${(wound * again).toFixed(1)} (mix ${mixOf(s.recent).toFixed(1)}, ${s.solves} solves)\n${lines.join('\n')}`)
+  return wound * again
 }
-for (const p of PLAYERS) run(p)
+for (const p of PLAYERS) run(p, 2, run(p))

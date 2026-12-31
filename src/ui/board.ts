@@ -41,7 +41,7 @@ export class BoardView implements Board {
   private future: Snap[] = []
   private before: Snap | null = null
   private fingers = new Map<number, { x: number; y: number }>()
-  private start: { x: number; y: number; id: number; second: boolean; live: boolean; panned: boolean } | null = null
+  private start: { x: number; y: number; id: number; second: boolean; live: boolean; panned: boolean; idle?: boolean } | null = null
   private hold = 0
   private sparks: { slot: number; at: number }[] = []
   private wave = 0
@@ -275,6 +275,12 @@ export class BoardView implements Board {
       return { x: e.clientX - b.left, y: e.clientY - b.top }
     }
     const unit = (p: { x: number; y: number }): [number, number] => [(p.x - this.ox) / this.s, (p.y - this.oy) / this.s]
+    /** Is this spot on clues that ride along the screen edge? */
+    const covered = (x: number, y: number): boolean => {
+      if (!this.def.sticky) return false
+      const [x0, y0] = this.def.bounds(this.p)
+      return x < Math.max(0, -this.ox / this.s - x0) || y < Math.max(0, -this.oy / this.s - y0)
+    }
     const draws = (): boolean => this.def.input.drag === 'act' && !this.hand && !this.aiming
     const begin = (): void => {
       const st = this.start
@@ -282,7 +288,8 @@ export class BoardView implements Board {
       st.live = true
       this.before = this.snap()
       const [x, y] = unit(st)
-      this.def.input.down?.(this, x, y, st.second || this.second)
+      if (covered(x, y)) st.idle = true
+      else this.def.input.down?.(this, x, y, st.second || this.second)
       this.judge()
       this.draw()
     }
@@ -336,8 +343,9 @@ export class BoardView implements Board {
       const far = Math.hypot(p.x - st.x, p.y - st.y)
       if (draws()) {
         if (!st.live && far > 5) clearTimeout(this.hold), begin()
-        if (st.live) {
+        if (st.live && !st.idle) {
           const [x, y] = unit(p)
+          if (covered(x, y)) return
           this.def.input.move?.(this, x, y)
           this.judge()
           this.draw()
@@ -365,7 +373,7 @@ export class BoardView implements Board {
       }
       if (draws()) {
         begin()
-        this.def.input.up?.(this)
+        if (!st.idle) this.def.input.up?.(this)
         this.mem = null
         const was = this.before
         this.before = null
@@ -409,7 +417,7 @@ export class BoardView implements Board {
     g.translate(this.ox, this.oy)
     const lock = this.p.a.map((_, i) => (this.isMine && this.bad.has(i) ? 0 : lockOf(this.work, i)))
     const k = pen(g, this.s, pal, this.spot())
-    this.def.draw(k, this.p, { v: this.work.v, lock, notes: this.work.n, sel: this.sel, bad: this.bad, ghost: this.mem?.ghost })
+    this.def.draw(k, this.p, { v: this.work.v, lock, notes: this.work.n, sel: this.sel, bad: this.bad, ghost: this.mem?.ghost, corner: [-this.ox / this.s, -this.oy / this.s] })
     const now = performance.now()
     this.sparks = this.sparks.filter((p) => now - p.at < 900)
     for (const p of this.sparks) {

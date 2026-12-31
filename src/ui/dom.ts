@@ -36,6 +36,7 @@ export const ICONS = {
   aim: line('M12 3v5M12 16v5M3 12h5M16 12h5') + '<circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
   hand: line('M12 3v18M3 12h18M12 3 9.500 5.500M12 3l2.500 2.500M12 21l-2.500-2.500M12 21l2.500-2.500M3 12l2.500-2.500M3 12l2.500 2.500M21 12l-2.500-2.500M21 12l-2.500 2.500'),
   torus: '<ellipse cx="12" cy="12" rx="10" ry="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.500 11c1.200 1.700 2.700 2.400 4.500 2.400s3.300-.7 4.500-2.400M8.600 12.200c.9-1 2-1.500 3.400-1.500s2.500.5 3.400 1.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  fit: line('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'),
   page: line('M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2ZM9 5v12M15 7v12'),
   sound: line('M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11'),
   mute: line('M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5'),
